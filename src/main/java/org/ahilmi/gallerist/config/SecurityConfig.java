@@ -1,5 +1,6 @@
 package org.ahilmi.gallerist.config;
 
+import org.ahilmi.gallerist.handler.AuthEntryPoint;
 import org.ahilmi.gallerist.jwt.JWTAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -27,6 +28,8 @@ public class SecurityConfig {
     @Autowired
     private JWTAuthenticationFilter jwtAuthenticationFilter;
 
+    @Autowired
+    private AuthEntryPoint authEntryPoint;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -35,27 +38,32 @@ public class SecurityConfig {
                         request.requestMatchers(REGISTER, AUTHENTICATE, REFRESH_TOKEN).permitAll()
                                 .anyRequest()
                                 .authenticated())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exceptionHandling ->
+                        exceptionHandling.authenticationEntryPoint(authEntryPoint))
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
+
+                return http.build();
+
                 /*
                 İstek gelir
-    ↓
-JWTAuthenticationFilter çalışır (SİZİN FİLTRENİZ)
-    → Header'daki token'ı okur
-    → Geçerliyse → SecurityContext'e authentication YAZAR
-    ↓
-UsernamePasswordAuthenticationFilter çalışır
-    → Bu istek zaten authenticate edilmiş, bu filtrenin yapacağı bir şey yok, atlar
-    ↓
-Authorization kontrolü yapılır
-    → SecurityContext dolu! ✅
-    → İstek izin verilen bir kullanıcıdan geliyor, devam et
-    ↓
-Controller çalışır
+                    ↓
+                JWTAuthenticationFilter çalışır (SİZİN FİLTRENİZ)
+                    → Header'daki token'ı okur
+                    → Geçerliyse → SecurityContext'e authentication YAZAR
+                    ↓
+                UsernamePasswordAuthenticationFilter çalışır
+                    → Bu istek zaten authenticate edilmiş, bu filtrenin yapacağı bir şey yok, atlar
+                    ↓
+                Authorization kontrolü yapılır
+                    → SecurityContext dolu! ✅
+                    → İstek izin verilen bir kullanıcıdan geliyor, devam et
+                    ↓
+                Controller çalışır
                  */
 
-        return http.build();
     }
 }
