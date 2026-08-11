@@ -1,9 +1,15 @@
 package org.ahilmi.gallerist.service.impl;
 
 import org.ahilmi.gallerist.dto.AuthRequest;
+import org.ahilmi.gallerist.dto.AuthResponse;
 import org.ahilmi.gallerist.dto.DtoUser;
+import org.ahilmi.gallerist.exception.BaseException;
+import org.ahilmi.gallerist.exception.ErrorMessage;
+import org.ahilmi.gallerist.exception.MessageType;
 import org.ahilmi.gallerist.jwt.JWTService;
+import org.ahilmi.gallerist.model.RefreshToken;
 import org.ahilmi.gallerist.model.User;
+import org.ahilmi.gallerist.repository.RefreshTokenRepository;
 import org.ahilmi.gallerist.repository.UserRepository;
 import org.ahilmi.gallerist.service.IAuthenticationService;
 import org.springframework.beans.BeanUtils;
@@ -27,6 +33,14 @@ public class AuthenticationServiceImpl implements IAuthenticationService {
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
 
+    @Autowired
+    private AuthenticationProvider authenticationProvider;
+
+    @Autowired
+    private JWTService jwtService;
+
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
 
     private User createUser(AuthRequest input) {
         User user = new User();
@@ -35,6 +49,15 @@ public class AuthenticationServiceImpl implements IAuthenticationService {
         user.setPassword(passwordEncoder.encode(input.getPassword()));
 
         return user;
+    }
+
+    private RefreshToken createRefreshToken(User user) {
+        RefreshToken refreshToken = new RefreshToken();
+        refreshToken.setCreateTime(new Date());
+        refreshToken.setExpiredDate(new Date(System.currentTimeMillis() + 1000*60*60*4));
+        refreshToken.setRefreshToken(UUID.randomUUID().toString());
+        refreshToken.setUser(user);
+        return refreshToken;
     }
 
     @Override
@@ -47,7 +70,22 @@ public class AuthenticationServiceImpl implements IAuthenticationService {
         return dtoUser;
     }
 
+    @Override
+    public AuthResponse authenticate(AuthRequest input) {
+        try {
+            UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(input.getUsername(), input.getPassword());
+            authenticationProvider.authenticate(authenticationToken);
 
+            Optional<User> optUser = userRepository.findByUsername(input.getUsername());
+
+            String accessToken = jwtService.generateToken(optUser.get());
+            RefreshToken savedRefreshToken = refreshTokenRepository.save(createRefreshToken(optUser.get()));
+
+            return new AuthResponse(accessToken, savedRefreshToken.getRefreshToken());
+        } catch (Exception e) {
+            throw new BaseException(new ErrorMessage(MessageType.USERNAME_OR_PASSWORD_INVALID, e.getMessage()));
+        }
+    }
 
 
 }

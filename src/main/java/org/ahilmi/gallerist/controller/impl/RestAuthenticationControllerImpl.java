@@ -5,6 +5,7 @@ import org.ahilmi.gallerist.controller.IRestAuthenticationController;
 import org.ahilmi.gallerist.controller.RestBaseController;
 import org.ahilmi.gallerist.controller.RootEntity;
 import org.ahilmi.gallerist.dto.AuthRequest;
+import org.ahilmi.gallerist.dto.AuthResponse;
 import org.ahilmi.gallerist.dto.DtoUser;
 import org.ahilmi.gallerist.service.IAuthenticationService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,12 @@ public class RestAuthenticationControllerImpl extends RestBaseController impleme
     @Override
     public RootEntity<DtoUser> register(@Valid @RequestBody AuthRequest input) {
         return ok(authenticationService.register(input));
+    }
+
+    @PostMapping("/authenticate")
+    @Override
+    public RootEntity<AuthResponse> authenticate(@Valid @RequestBody AuthRequest input) {
+        return ok(authenticationService.authenticate(input));
     }
 
 }
